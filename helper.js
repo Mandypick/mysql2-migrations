@@ -12,6 +12,11 @@ export const enumCoommands = {
     "db_create": "create"
 }
 
+export const enumType = {
+    "up": "up",
+    "down": "down"
+}
+
 const _status_events = {"mig":"MIGRATED","pen":"PENDING","nff":"FILE-NO-FOUND","eum":"EVENT-UP-EMPTY","edm":"EVENT-DOWN-EMPTY","und":"UNDEFINED"}
 
 function validate_file_name(file_name){
@@ -181,7 +186,7 @@ export class UtilitaryMigrationBatch {
     
     updateRecords = async(type,timestamp)=>{
         let query = ""
-        if(type==="up"){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type==='down'){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
+        if(type===enumType.up){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type=== enumType.down){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
         return await this.run_query(query,[timestamp])
     }
     
@@ -201,7 +206,7 @@ export class UtilitaryMigrationBatch {
             max_timestamp = timestamps_db[0]
         }
         if(max_timestamp == 0){
-            this.general_warnings_batch.push({"status":true,"type":"up","error":"No new migrations pending! ","action":"Executig 'db_migrate_all' once function.."})
+            this.general_warnings_batch.push({"status":true,"type":enumType.up,"error":"No new migrations pending! ","action":"Executig 'db_migrate_all' once function.."})
             return await this.up_migrations_first_time_batch()
         }
         const { files } = await readFolder(this.relative_path_batch())
@@ -212,14 +217,14 @@ export class UtilitaryMigrationBatch {
             }    
         }
         if(!files_names.length){
-            return {"status":false,"type":"up","error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
+            return {"status":false,"type":enumType.up,"error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
         }
-        return await this.execute_query_batch(files_names,"up")
+        return await this.execute_query_batch(files_names,enumType.up)
     }
     
     up_migrations_first_time_batch = async()=>{
         const results  = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":"up","error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumType.up,"error":results.error} }
         const files_names = []
         let timestamps_db = map_timestamps_to_number_sort_asc(results)
         const { files } = await readFolder(this.relative_path_batch())
@@ -229,18 +234,18 @@ export class UtilitaryMigrationBatch {
             if(!indexTimestamp_exist){
                 files_names.push(file)
             }else{
-                this.general_warnings_batch.push({"status":false,"type":"up","error":"Already exist migration for " + file.file_name,"index": index ,"action":"Skipping..."})
+                this.general_warnings_batch.push({"status":false,"type":enumType.up,"error":"Already exist migration for " + file.file_name,"index": index ,"action":"Skipping..."})
             }
         }
-        return await this.execute_query_batch(files_names,"up")
+        return await this.execute_query_batch(files_names,enumType.up)
     }
     
     down_migrations_batch = async()=>{
         const results = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":"down","error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumType.down,"error":results.error} }
         let files_names = []
         let timestamps_db = map_timestamps_to_number_sort_des(results).slice(0,this.max_count)
-        if(timestamps_db.length == 0) return {"status":false,"type":"down","message":"No migrations registered!"}
+        if(timestamps_db.length == 0) return {"status":false,"type":enumType.down,"message":"No migrations registered!"}
         const { files, timestamps } = await readFolder(this.relative_path_batch())
         
         for (let index = 0; index < timestamps_db.length; index++) {
@@ -249,28 +254,28 @@ export class UtilitaryMigrationBatch {
             if(indexTimestamp_exist){
                 files_names.push(files[timestamps.indexOf(timestamp_db)])
             }else{
-                return {"status":false,"type":"down","warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
             }
         }
-        return await this.execute_query_batch(files_names,"down")
+        return await this.execute_query_batch(files_names,enumType.down)
     }
     
     up_migration_to_index_batch = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path_batch())
         const file = files.find((f)=> f.timestamp == timestamps[index])
         if(file){
-            return await this.execute_query_batch([file],"up")
+            return await this.execute_query_batch([file],enumType.up)
         }
-        return {"status":false,"type":"up","error":" Migration file index "+index+" no found!"}
+        return {"status":false,"type":enumType.up,"error":" Migration file index "+index+" no found!"}
     }
     
     down_migration_to_index_batch = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path_batch())
         const file = files.find((f)=> f.timestamp == timestamps[index])
         if(file){
-            return await this.execute_query_batch([file],"down")
+            return await this.execute_query_batch([file],enumType.down)
         }
-        return {"status":false,"type":"down","warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
+        return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
     }
     
     run_migration_directly_batch = async()=>{
@@ -506,7 +511,7 @@ export class UtilitaryMigrationCLI {
     
     updateRecords = async(type,timestamp)=>{
         let query = ""
-        if(type==="up"){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type==='down'){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
+        if(type=== enumType.up){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type=== enumType.down){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
         return await this.run_query(query,[timestamp])
     }
     
@@ -548,7 +553,7 @@ export class UtilitaryMigrationCLI {
             max_timestamp = timestamps_db[0]
         }
         if(max_timestamp == 0){
-            console.info({"status":true,"type":"up","error":"No new migrations pending! ","action":"Executig 'npm run db_migrate_all' once command.."})
+            console.info({"status":true,"type":enumType.up,"error":"No new migrations pending! ","action":"Executig 'npm run db_migrate_all' once command.."})
             return await this.up_migrations_first_time()
         }
         const { files } = await readFolder(this.relative_path())
@@ -559,14 +564,14 @@ export class UtilitaryMigrationCLI {
             }    
         }
         if(!files_names.length){
-            return {"status":false,"type":"up","error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
+            return {"status":false,"type":enumType.up,"error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
         }
-        return await this.execute_query(files_names,"up")
+        return await this.execute_query(files_names, enumType.up)
     }
     
     up_migrations_first_time = async()=>{
         const results  = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":"up","error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumType.up,"error":results.error} }
         const files_names = []
         let timestamps_db = map_timestamps_to_number_sort_asc(results)
         const { files } = await readFolder(this.relative_path())
@@ -579,15 +584,15 @@ export class UtilitaryMigrationCLI {
                 console.info(colors.red("Warning ")+colors.yellow("Already exist migration for ")+colors.cyan("index: "+index+" ")+colors.green(file.file_name))
             }
         }
-        return await this.execute_query(files_names,"up")
+        return await this.execute_query(files_names, enumType.up)
     }
     
     down_migrations = async()=>{
         const results = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":"down","error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumType.down,"error":results.error} }
         let files_names = []
         let timestamps_db = map_timestamps_to_number_sort_des(results).slice(0,this.max_count)
-        if(timestamps_db.length == 0) return {"status":false,"type":"down","message":"No migrations registered!"}
+        if(timestamps_db.length == 0) return {"status":false,"type":enumType.down,"message":"No migrations registered!"}
         const { files, timestamps } = await readFolder(this.relative_path())
         for (let index = 0; index < timestamps_db.length; index++){
             const timestamp_db = timestamps_db[index]
@@ -595,28 +600,28 @@ export class UtilitaryMigrationCLI {
             if(indexTimestamp_exist){
                 files_names.push(files[timestamps.indexOf(timestamp_db)])    
             }else{
-                return {"status":false,"type":"down","warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table, recover the file in the migrations folder, verify the property down in the migration file!"}
             }
         }
-        return await this.execute_query(files_names,"down")
+        return await this.execute_query(files_names, enumType.down)
     }
     
     up_migration_to_index = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path())
         const file = files.find((f)=> Number(f.timestamp) == timestamps[index])
         if(file){
-            return await this.execute_query([file],"up")
+            return await this.execute_query([file], enumType.up)
         }
-        return {"status":false,"type":"up","error":" Migration file index "+index+" no found!"}
+        return {"status":false,"type":enumType.up,"error":" Migration file index "+index+" no found!"}
     }
     
     down_migration_to_index = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path())
         const file = files.find((f)=> f.timestamp == timestamps[index])
         if(file){
-            return await this.execute_query([file],"down")
+            return await this.execute_query([file], enumType.down)
         }
-        return {"status":false,"type":"down","warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
+        return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
     }
     
     run_migration_directly = async()=>{
