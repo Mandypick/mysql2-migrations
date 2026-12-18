@@ -1,4 +1,4 @@
-#  Mysql2 CLI y Batch Migraciones :: Proyectos tipo modulo
+#  Mysql2 Migraciones en CLI y Lote :: Proyectos tipo modulo
 - Crar y administrar migraciones mediante CLI y por lotes con mysql2 en repositorios tipo modulo.
 
 # 📫 Advertencia

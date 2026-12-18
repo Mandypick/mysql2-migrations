@@ -12,12 +12,9 @@ export const enumCoommands = {
     "db_create": "create"
 }
 
-export const enumType = {
-    "up": "up",
-    "down": "down"
-}
-
-const _status_events = {"mig":"MIGRATED","pen":"PENDING","nff":"FILE-NO-FOUND","eum":"EVENT-UP-EMPTY","edm":"EVENT-DOWN-EMPTY","und":"UNDEFINED"}
+export const enumTransactionType = {"up":"up","down":"down"}
+const _status_events = {"mig":"MIGRATED","pen":"PENDING","nff":"FILE-NO-FOUND","eue":"EVENT-UP-EMPTY","ede":"EVENT-DOWN-EMPTY","und":"UNDEFINED"}
+const migrations_relative_path = "mysql2-migrations/migrations";
 
 function validate_file_name(file_name){
     const _error_message = "Migration file name can contain alphabets, numbers, hyphen or underscore and max 200 characters!"
@@ -38,13 +35,13 @@ function validate_file_extension(file_name){
 
 async function readFolder (relative_path){
     const files = await fs.readdir(relative_path,{encoding:"utf-8",recursive:false})
-    const arrayFiles =  files.filter((f)=> f.endsWith(".js") && f.includes("_") ) 
+    const arrayFiles =  files.filter((f)=> f.endsWith(".js") && f.includes("_")) 
     const timestamps = []
     const arrayFilesItems =  arrayFiles.map((f,index)=>{ 
         const _timestamp = f.split("_", 1)[0]
         if(_timestamp.length & !isNaN(Number(_timestamp))){
             timestamps.push(Number(_timestamp))
-            return {"index": index,"timestamp":Number(_timestamp),"file_name":f } 
+            return {"index":index,"timestamp":Number(_timestamp),"file_name":f} 
         }
     }) 
     return {"timestamps":timestamps,"files":arrayFilesItems}
@@ -78,7 +75,7 @@ function get_warnings_repeat_files(files){
     const repeated = Object.keys(frecuency).filter(k => frecuency[k] > 1)
     for (let index = 0; index < repeated.length; index++) {
         const element = repeated[index]
-    _warnings_repeated.push({"file":element,"warning":"Migration file "+element+" is repeated!"})
+        _warnings_repeated.push({"file":element,"warning":"Migration file "+element+" is repeated!"})
     }
     return {"_warnings_repeated":_warnings_repeated, "repeated":repeated}
 }
@@ -108,7 +105,7 @@ export class UtilitaryMigrationBatch {
     alias_username = null
     general_warnings_batch = []
     migrations_types = []
-    
+
     constructor(InstanceParams,MigrationParams){
         const { pool,alias_username, table_migrations_name, skip_migration_error, show_depuration, show_query, migrations_types} = InstanceParams
         const {command = null,indexMigration = null,nameFileMigration = null} = MigrationParams
@@ -124,7 +121,7 @@ export class UtilitaryMigrationBatch {
         this.migrations_types = migrations_types
     }
 
-    relative_path_batch = ()=>path.join(process.cwd(),"mysql2-migrations/migrations")
+    relative_path_batch = ()=>path.join(process.cwd(),migrations_relative_path)
 
     __mainBatch = async()=>{
         if(!validate_table_name(this.table_migrations_name)){ return {"status":false,"error":"Invalid migrations table name!"} }
@@ -134,16 +131,16 @@ export class UtilitaryMigrationBatch {
         const finalResult = result.status ? await this.handleBatch() : result
         return finalResult
     }
-    
+
     run_query = async(query,params=[])=>{    
         const conn = await this.pool.getConnection().catch((err)=> {return {"error":err}})
-        if(conn.error){ return { status:false, warning: "Failed to get database connection", error: conn.error } }
+        if(conn.error){ return {status:false,warning:"Failed to get database connection",error:conn.error}}
         const result = await conn.query(query,params).then(([rows,fields])=>{ return {"status":true,rows,fields}})
-        .catch((err)=>{ return {"status":false, warning: "Failed to execute query", error: err } })
+        .catch((err)=>{ return {"status":false,warning:"Failed to execute query",error:err}})
         .finally(()=>{ if(conn && conn.release) conn.release()})
         return result
     }
-    
+
     execute_query_batch = async (files_names,type)=>{
         const sort_files_names = [...files_names]
         const warnings_events = []
@@ -151,7 +148,6 @@ export class UtilitaryMigrationBatch {
             const _file = sort_files_names[0]
             const file_name = sort_files_names.shift()["file_name"]
             const file = await import(pathToFileURL(path.join(this.relative_path_batch(),file_name)))
-
             const queries = file.default
             const description_migration = this.BuildObjectConsoleAction(queries,type,file_name,_file.index)
             const timestamp = file_name.split("_",1)[0]
@@ -183,21 +179,20 @@ export class UtilitaryMigrationBatch {
         }
         return {"status":true, "message":"No more querys "+type.toUpperCase()+" to running!", "events":warnings_events }
     }
-    
+
     updateRecords = async(type,timestamp)=>{
         let query = ""
-        if(type===enumType.up){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type=== enumType.down){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
+        if(type===enumTransactionType.up){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type=== enumTransactionType.down){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
         return await this.run_query(query,[timestamp])
     }
-    
+
     get_timestamps_db = async()=>{
         return await this.run_query("SELECT timestamp FROM "+this.table_migrations_name)
     }
-    
+
     up_migration_batch = async()=>{
         const results = await this.get_timestamps_db()
         const files_names = []
-
         let timestamps_db = map_timestamps_to_number_sort_asc(results)
         let max_timestamp = 0
         if(results.status && timestamps_db.length > 1){
@@ -206,7 +201,7 @@ export class UtilitaryMigrationBatch {
             max_timestamp = timestamps_db[0]
         }
         if(max_timestamp == 0){
-            this.general_warnings_batch.push({"status":true,"type":enumType.up,"error":"No new migrations pending! ","action":"Executig 'db_migrate_all' once function.."})
+            this.general_warnings_batch.push({"status":true,"type":enumTransactionType.up,"error":"No new migrations pending! ","action":"Executig 'db_migrate_all' once function.."})
             return await this.up_migrations_first_time_batch()
         }
         const { files } = await readFolder(this.relative_path_batch())
@@ -217,14 +212,14 @@ export class UtilitaryMigrationBatch {
             }    
         }
         if(!files_names.length){
-            return {"status":false,"type":enumType.up,"error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
+            return {"status":false,"type":enumTransactionType.up,"error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
         }
-        return await this.execute_query_batch(files_names,enumType.up)
+        return await this.execute_query_batch(files_names,enumTransactionType.up)
     }
-    
+
     up_migrations_first_time_batch = async()=>{
         const results  = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":enumType.up,"error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumTransactionType.up,"error":results.error} }
         const files_names = []
         let timestamps_db = map_timestamps_to_number_sort_asc(results)
         const { files } = await readFolder(this.relative_path_batch())
@@ -234,18 +229,18 @@ export class UtilitaryMigrationBatch {
             if(!indexTimestamp_exist){
                 files_names.push(file)
             }else{
-                this.general_warnings_batch.push({"status":false,"type":enumType.up,"error":"Already exist migration for " + file.file_name,"index": index ,"action":"Skipping..."})
+                this.general_warnings_batch.push({"status":false,"type":enumTransactionType.up,"error":"Already exist migration for "+file.file_name,"index":index,"action":"Skipping..."})
             }
         }
-        return await this.execute_query_batch(files_names,enumType.up)
+        return await this.execute_query_batch(files_names,enumTransactionType.up)
     }
-    
+
     down_migrations_batch = async()=>{
         const results = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":enumType.down,"error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumTransactionType.down,"error":results.error}}
         let files_names = []
         let timestamps_db = map_timestamps_to_number_sort_des(results).slice(0,this.max_count)
-        if(timestamps_db.length == 0) return {"status":false,"type":enumType.down,"message":"No migrations registered!"}
+        if(timestamps_db.length == 0) return {"status":false,"type":enumTransactionType.down,"message":"No migrations registered!"}
         const { files, timestamps } = await readFolder(this.relative_path_batch())
         
         for (let index = 0; index < timestamps_db.length; index++) {
@@ -254,30 +249,30 @@ export class UtilitaryMigrationBatch {
             if(indexTimestamp_exist){
                 files_names.push(files[timestamps.indexOf(timestamp_db)])
             }else{
-                return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
             }
         }
-        return await this.execute_query_batch(files_names,enumType.down)
+        return await this.execute_query_batch(files_names,enumTransactionType.down)
     }
-    
+
     up_migration_to_index_batch = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path_batch())
         const file = files.find((f)=> f.timestamp == timestamps[index])
         if(file){
-            return await this.execute_query_batch([file],enumType.up)
+            return await this.execute_query_batch([file],enumTransactionType.up)
         }
-        return {"status":false,"type":enumType.up,"error":" Migration file index "+index+" no found!"}
+        return {"status":false,"type":enumTransactionType.up,"error":" Migration file index "+index+" no found!"}
     }
-    
+
     down_migration_to_index_batch = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path_batch())
         const file = files.find((f)=> f.timestamp == timestamps[index])
         if(file){
-            return await this.execute_query_batch([file],enumType.down)
+            return await this.execute_query_batch([file],enumTransactionType.down)
         }
-        return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
+        return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
     }
-    
+
     run_migration_directly_batch = async()=>{
         const file_name = this.nameFileMigration
         const type = enumCoommands[this.command]
@@ -308,14 +303,14 @@ export class UtilitaryMigrationBatch {
             return {"status":false,"error":"Failed Query: "+type.toUpperCase()+", Query type not supported!"}
         }
     }
-    
+
     BuildObjectConsoleAction = (queries,type,file_name,index=-1)=>{
         const description = queries["description"] ?? file_name
         let message_query = " no show "
         if(this.show_query){ message_query = queries[type] }
         return {"description":description,"query":message_query,"index":index}
     }
-    
+
     get_status_batch = async()=>{
         const results = await this.get_timestamps_db()
     
@@ -332,8 +327,8 @@ export class UtilitaryMigrationBatch {
                 const _warnings = []
                 let migrated = timestamps_db.includes(file.timestamp) ? _status_events.mig : _status_events.pen
                 let filename = file.file_name
-                if(!up || !up.length){ _warnings.push(_status_events.eum)}
-                if(!down || !down.length){_warnings.push(_status_events.edm)}
+                if(!up || !up.length){ _warnings.push(_status_events.eue)}
+                if(!down || !down.length){_warnings.push(_status_events.ede)}
                 _warnings_events.push({"index":index,"file":filename,"status": migrated,"warnings":_warnings,"description":description ? description : ".."})
             } catch (error) {
                 _warnings_events.push({"index":index,"status": _status_events.und,"warning":"Fail to get file!"})
@@ -351,10 +346,10 @@ export class UtilitaryMigrationBatch {
 
         return {"status":true,"migrated":timestamps_db.length,"files":files.length,"repeated":repeated.length, "events": {"warnings_events":_warnings_events,"warnings_registered":_warnings_registered,"warnings_repeated":_warnings_repeated}}
     }
-    
+
     handleBatch = async()=>{
         
-        if((this.command && typeof enumCoommands[this.command] === "string" && this.command !== "" && this.command in enumCoommands) && (this.indexMigration === null || typeof this.indexMigration !== "number" || isNaN(this.indexMigration)) && (this.nameFileMigration === null || typeof this.nameFileMigration !== "string" || this.nameFileMigration === "") ){
+        if((this.command && typeof enumCoommands[this.command] === "string" && this.command !== "" && this.command in enumCoommands) && (this.indexMigration === null || typeof this.indexMigration !== "number" || isNaN(this.indexMigration)) && (this.nameFileMigration === null || typeof this.nameFileMigration !== "string" || this.nameFileMigration === "")){
             
             if(enumCoommands[this.command] == enumCoommands.db_migrate){
                 this.max_count = 1
@@ -448,19 +443,18 @@ export class UtilitaryMigrationCLI {
         this.argv = argv
     }
 
-    
-    relative_path = ()=>path.join(process.cwd(),"mysql2-migrations/migrations")
+    relative_path = ()=>path.join(process.cwd(),migrations_relative_path)
     max_count = 9999
-   
+
     __main = async()=>{
-        if(!validate_table_name(this.table_migrations_name)){ return {"status":false,"error":"Invalid migrations table name!"} }
+        if(!validate_table_name(this.table_migrations_name)){ return {"status":false,"error":"Invalid migrations table name!"}}
         const makedir = await makeaDir(this.relative_path())
         if(!makedir.status){ return makedir }
         const result = await this.run_query("CREATE TABLE IF NOT EXISTS `" +this.table_migrations_name+ "` (`timestamp` varchar(254) NOT NULL UNIQUE)")
         const finalResult = result.status ? await this.handle() : result
         return finalResult
     }
-    
+
     run_query = async(query,params=[])=>{    
         const conn = await this.pool.getConnection().catch((err)=> {return {"error":err}})
         if(conn.error){ return { status:false, error: conn.error } }
@@ -469,7 +463,7 @@ export class UtilitaryMigrationCLI {
         .finally(()=>{ if(conn && conn.release) conn.release()})
         return result
     }
-    
+
     execute_query = async (files_names,type)=>{
         const sort_files_names =  [...files_names]
         while (sort_files_names.length){ 
@@ -508,17 +502,17 @@ export class UtilitaryMigrationCLI {
         console.info(colors.magenta(this.alias_username)+colors.cyan(" Info: ")+colors.yellow(" No more querys "+type.toUpperCase()+" to running! "))
         return {"status":true, "message":"No more querys "+type.toUpperCase()+" to running!"}
     }
-    
+
     updateRecords = async(type,timestamp)=>{
         let query = ""
-        if(type=== enumType.up){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type=== enumType.down){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
+        if(type=== enumTransactionType.up){ query = "INSERT INTO `"+this.table_migrations_name+"` (`timestamp`) VALUES (?)"}else if(type=== enumTransactionType.down){ query = "DELETE FROM `"+this.table_migrations_name+"` WHERE `timestamp` = ?"}
         return await this.run_query(query,[timestamp])
     }
-    
+
     get_timestamps_db = async()=>{
         return await this.run_query("SELECT timestamp FROM "+this.table_migrations_name)
     }
-    
+
     validate_file_name = (file_name)=>{
         const _error_message = "Migration file name can contain alphabets, numbers, hyphen or underscore and max 200 characters!"
         if(typeof file_name !== "string" || file_name.length === 0 || file_name.length > 200){
@@ -527,7 +521,7 @@ export class UtilitaryMigrationCLI {
         let patt = new RegExp(/^[0-9a-zA-Z-_]+$/)
         return {"status":patt.test(file_name),"error":_error_message}
     }
-    
+
     add_migration = async ()=>{
         const DateString = Date.now()
         const file_name = (DateString+"_"+this.argv[3]+".js").toString()
@@ -540,7 +534,7 @@ export class UtilitaryMigrationCLI {
             return {"status":false,"error":err}
         }
     }
-    
+
     up_migration = async()=>{
         const results = await this.get_timestamps_db()
         const files_names = []
@@ -553,7 +547,7 @@ export class UtilitaryMigrationCLI {
             max_timestamp = timestamps_db[0]
         }
         if(max_timestamp == 0){
-            console.info({"status":true,"type":enumType.up,"error":"No new migrations pending! ","action":"Executig 'npm run db_migrate_all' once command.."})
+            console.info({"status":true,"type":enumTransactionType.up,"error":"No new migrations pending! ","action":"Executig 'npm run db_migrate_all' once command.."})
             return await this.up_migrations_first_time()
         }
         const { files } = await readFolder(this.relative_path())
@@ -564,14 +558,14 @@ export class UtilitaryMigrationCLI {
             }    
         }
         if(!files_names.length){
-            return {"status":false,"type":enumType.up,"error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
+            return {"status":false,"type":enumTransactionType.up,"error":"No new migrations pending!","message":"To create new mingrations use 'npm run db_create name_example_migration' command! - available only in cli mode"}
         }
-        return await this.execute_query(files_names, enumType.up)
+        return await this.execute_query(files_names, enumTransactionType.up)
     }
-    
+
     up_migrations_first_time = async()=>{
         const results  = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":enumType.up,"error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumTransactionType.up,"error":results.error}}
         const files_names = []
         let timestamps_db = map_timestamps_to_number_sort_asc(results)
         const { files } = await readFolder(this.relative_path())
@@ -584,57 +578,57 @@ export class UtilitaryMigrationCLI {
                 console.info(colors.red("Warning ")+colors.yellow("Already exist migration for ")+colors.cyan("index: "+index+" ")+colors.green(file.file_name))
             }
         }
-        return await this.execute_query(files_names, enumType.up)
+        return await this.execute_query(files_names, enumTransactionType.up)
     }
-    
+
     down_migrations = async()=>{
         const results = await this.get_timestamps_db()
-        if(!results.status){ return {"status":false,"type":enumType.down,"error":results.error} }
+        if(!results.status){ return {"status":false,"type":enumTransactionType.down,"error":results.error}}
         let files_names = []
         let timestamps_db = map_timestamps_to_number_sort_des(results).slice(0,this.max_count)
-        if(timestamps_db.length == 0) return {"status":false,"type":enumType.down,"message":"No migrations registered!"}
+        if(timestamps_db.length == 0) return {"status":false,"type":enumTransactionType.down,"message":"No migrations registered!"}
         const { files, timestamps } = await readFolder(this.relative_path())
         for (let index = 0; index < timestamps_db.length; index++){
             const timestamp_db = timestamps_db[index]
             const indexTimestamp_exist = timestamps.includes(timestamp_db)
             if(indexTimestamp_exist){
-                files_names.push(files[timestamps.indexOf(timestamp_db)])    
+                files_names.push(files[timestamps.indexOf(timestamp_db)])
             }else{
-                return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table, recover the file in the migrations folder, verify the property down in the migration file!"}
             }
         }
-        return await this.execute_query(files_names, enumType.down)
+        return await this.execute_query(files_names, enumTransactionType.down)
     }
-    
+
     up_migration_to_index = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path())
         const file = files.find((f)=> Number(f.timestamp) == timestamps[index])
         if(file){
-            return await this.execute_query([file], enumType.up)
+            return await this.execute_query([file], enumTransactionType.up)
         }
-        return {"status":false,"type":enumType.up,"error":" Migration file index "+index+" no found!"}
+        return {"status":false,"type":enumTransactionType.up,"error":" Migration file index "+index+" no found!"}
     }
-    
+
     down_migration_to_index = async(index)=>{
         const { files, timestamps } = await readFolder(this.relative_path())
         const file = files.find((f)=> f.timestamp == timestamps[index])
         if(file){
-            return await this.execute_query([file], enumType.down)
+            return await this.execute_query([file], enumTransactionType.down)
         }
-        return {"status":false,"type":enumType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
+        return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
     }
-    
+
     run_migration_directly = async()=>{
         const file_name=this.argv[3]
         const type=this.argv[4]
         if(validate_file_extension(file_name).status == false){
-            return {"status":false,"error":"Migration file "+file_name+" has invalid extension!, use extension .js , check the migrations folder!"}
+            return {"status":false,"error":"Migration file "+file_name+" has invalid extension!, use extension .js, check the migrations folder!"}
         }
         let file_data = null
         try{
             file_data = await import(pathToFileURL(path.join(this.relative_path(),file_name)))
         }catch(err){
-            return {"status":false,"error":"Migration file "+file_name+" no found!, use extension .js , check the migrations folder!"}
+            return {"status":false,"error":"Migration file "+file_name+" no found!, use extension .js, check the migrations folder!"}
         }
         
         const queries = file_data.default
@@ -658,7 +652,7 @@ export class UtilitaryMigrationCLI {
             return {"status":false,"error":"Failed Query: "+type.toUpperCase()+", Query type not supported!"}
         }
     }
-    
+
     MessageConsoleAction = (queries,type,file_name,index=-1)=>{
         const description = queries["description"] ?? file_name
         let message_query = " no show "
@@ -675,7 +669,7 @@ export class UtilitaryMigrationCLI {
         console.error(colors.magenta(this.alias_username)+colors.red(" Warning: Failed Query! "+type.toUpperCase()+", message: The query should be of text type and contain up and down properties in file to migrate!")+colors.green(" Description: ")+colors.cyan(description))
         console.error(colors.magenta(this.alias_username)+colors.red(" Warning: Fix this file and retry again!"))
     }
-    
+
     get_status = async()=>{
         const results = await this.get_timestamps_db()
         const timestamps_db = map_timestamps_to_number_sort_asc(results)
@@ -689,8 +683,8 @@ export class UtilitaryMigrationCLI {
                 const _warnings = []
                 let migrated = timestamps_db.includes(file.timestamp) ? _status_events.mig : _status_events.pen
                 let filename = file.file_name
-                if(!up || !up.length){ _warnings.push(_status_events.eum)}
-                if(!down || !down.length){_warnings.push(_status_events.edm)}
+                if(!up || !up.length){_warnings.push(_status_events.eue)}
+                if(!down || !down.length){_warnings.push(_status_events.ede)}
                 const status_color_event = migrated == _status_events.pen ? colors.magenta(migrated.toUpperCase()) : colors.green(migrated.toUpperCase())
                 if(_warnings.length){
                     console.log(colors.cyan("Status: ") + status_color_event + colors.yellow(" Warnings: "+colors.red(_warnings.length)+" "))
@@ -699,7 +693,7 @@ export class UtilitaryMigrationCLI {
                 }
                 console.log({"index":index,"file":filename,"status": migrated,"warnings":_warnings,"description":description ? description : ".."})
             } catch (error) {
-                console.log({"index":index,"status": _status_events.und,"warning":"Fail to get file!"})
+                console.log({"index":index,"status":_status_events.und,"warning":"Fail to get file!"})
             }
             console.log("\n")
         }
@@ -729,7 +723,7 @@ export class UtilitaryMigrationCLI {
         console.log(colors.yellow ("👍 End - Read Warnings Repeated" ))
         return {"status":true,"migrated":timestamps_db.length,"files":files.length,"repeated":repeated.length}
     }
-    
+
     handle = async()=>{
         if(this.argv[2] === enumCoommands.db_create && this.argv.length == 4){
             const validateFileName =  validate_file_name(this.argv[3])
