@@ -11,7 +11,7 @@ export class MigrationBatch {
     #skip_migration_error = null;
     #show_depuration = null;
     #table_migrations_name = null;
-    alias_username = os.hostname() || os.userInfo().username || "Sabueso";
+    alias_username = os.hostname() || "Sabueso";
 
     constructor({host,port,user,password,database,table_migrations_name,show_query = true,skip_migration_error = true,show_depuration = true}){
         this.#table_migrations_name = table_migrations_name;
@@ -49,21 +49,21 @@ export class MigrationBatch {
     /**
      * 
      * @param { Object } MigrationParams
-     * @param { String } MigrationParams.command - Command to execute (db_migrate_all, db_migrate, db_rollback, db_refresh, db_status)
+     * @param { String } MigrationParams.command - Command to execute (db_migrate_all, db_migrate, db_rollback, db_rollback_all, db_refresh, db_status)
      * @param { Number } MigrationParams.indexMigration - Index of the migration to execute (optional)
      * @param { String } MigrationParams.nameFileMigration - Name of the migration file to execute (optional) 
-     * @returns { Object } { status, warnings_events } - Result of the migration command execution
+     * @returns { Object } { status, events, warnings_events } - Result of the  successful migration command execution
      * 
      * @example
-     * const params1 = {'command':'db_migrate_all','indexMigration':null,'nameFileMigration':null }
-     * const params2 = {'command':'db_migrate','indexMigration':null,'nameFileMigration':'example_migration_file.js' }
-     * const params3 = {'command':'db_rollback','indexMigration':2,'nameFileMigration':null }
+     * const params1 = {"command":"db_migrate_all","indexMigration":null,"nameFileMigration":null }
+     * const params2 = {"command":"db_migrate","indexMigration":null,"nameFileMigration":"example_migration_file.js" }
+     * const params3 = {"command":"db_rollback","indexMigration":2,"nameFileMigration":null }
      * const result1 = await db_query.start(params1)
      * const result2 = await db_query.start(params2)
      * const result3 = await db_query.start(params3)
-     * console.log('migration batch command result 1: '+result1)
-     * console.log('migration batch command result 2: '+result2)
-     * console.log('migration batch command result 3: '+result3)
+     * console.log("migration batch command result 1: "+result1)
+     * console.log("migration batch command result 2: "+result2)
+     * console.log("migration batch command result 3: "+result3)
      * use the closePool() method to close the mysql2 pool connection after executing the migration commands sequentially
      */
     start= async (MigrationParams)=>{
@@ -90,7 +90,7 @@ export class MigrationCLI {
     #skip_migration_error = null;
     #show_depuration = null;
     #table_migrations_name = null;
-    alias_username = os.hostname() || os.userInfo().username || "Sabueso";
+    alias_username = os.hostname() || "Sabueso";
     cb = (messageEvent="")=>{ console.info(colors.cyan(colors.magenta(this.alias_username)+" Command "+colors.magenta(messageEvent)+" Finished! "))};
 
     constructor({host,port,user,password,database,table_migrations_name,show_query = true,skip_migration_error = true,show_depuration = true}){
@@ -117,7 +117,8 @@ export class MigrationCLI {
         if(!this.#pool){this.#pool = mysql.createPool(objectConn)}
     }
     /**
-     * this method executes the migration command based on the provided parameters in console and returns the result of the execution. See the documentation for more details on the available commands and their usage.
+     * This method executes the migration command based on the provided parameters in console and returns the result of the execution. See the documentation for more details on the available commands and their usage.
+     * @param { Command } Command - npm run db_create name_migration_example, npm run db_migrate_all, npm run db_migrate, npm run db_migrate index, npm run db_rollback, npm run db_rollback index, npm run db_rollback_all, npm run db_refresh, npm run db_status
      * @returns void - result of the migration command execution show in console if "show_depuration" is set to true
      * 
      */
