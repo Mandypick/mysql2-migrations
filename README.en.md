@@ -127,14 +127,10 @@
     ```javascript
     npm run db_create create_users_table
     ```
-    ```javascript
-    npm run db_create alter_sales_table
-    ```
     <img width="1184" height="209" alt="db_create" src="https://github.com/user-attachments/assets/aa860ee4-f0e3-40ac-8a93-685256baed81" />
 
     ### Edit migration file with query
     <img width="614" height="398" alt="edit migration" src="https://github.com/user-attachments/assets/89561c02-5e1f-4846-9b03-734b191f7ae5" />
-
     
 - **db_migrate**
     #### Migrate last file pending: 
@@ -171,6 +167,13 @@
     npm run db_rollback <index>
     ```
     <img width="937" height="209" alt="db_rollback_index" src="https://github.com/user-attachments/assets/ca92bf1f-49f1-4307-a8a4-9b3f3ebbe179" />
+
+- **db_rollback_all**
+    #### Undo all migrations: 
+    ```javascript
+    npm run db_rollback_all
+    ```
+    <img width="798" height="199" alt="db_rollback_all" src="https://github.com/user-attachments/assets/ab2ec33a-02b9-463f-8852-f269c17949e6" />
 
 - **db_status**
     #### Check migrations integrity, check indexes of pending and executed migrations:
@@ -210,33 +213,33 @@
 - **db_migrate**  
     #### Migrate last files pending: 
     ```javascript
-    const params = {'command':'db_migrate','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_migrate","indexMigration":null,"nameFileMigration":null }
     const result= await db_query.start(params)
-    console.log('migration batch result :'+result)
+    console.info('migration batch result :'+result)
     ```
     <img width="1227" height="359" alt="db_migrate" src="https://github.com/user-attachments/assets/3ac1db64-f087-4795-869d-629fb70ee803" />
 
     #### Migrate index file: 
     ```javascript
-    const params = {'command':'db_migrate','indexMigration': 15,'nameFileMigration':null }
+    const params = {"command":"db_migrate","indexMigration": 15,"nameFileMigration":null }
     const result= await db_query.start(params)
-    console.log('migration batch result :'+result)
+    console.info('migration batch result :'+result)
     ```
     <img width="915" height="410" alt="db_migrate_index" src="https://github.com/user-attachments/assets/97f2758f-df7a-4436-b1c6-70788ba81d78" />
 
 - **db_migrate_all**  
     #### Migrate all files pending: 
     ```javascript
-    const params = {'command':'db_migrate_all','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_migrate_all","indexMigration":null,"nameFileMigration":null }
     const result= await db_query.start(params)
-    console.log('migration batch result :'+result)
+    console.info('migration batch result :'+result)
     ```
     <img width="896" height="437" alt="db_migrate_all" src="https://github.com/user-attachments/assets/43b5fba7-ea65-4782-934f-be8a712ad01d" />
 
 - **db_rollback**
     #### Undo last migration: 
     ```javascript
-    const params = {'command':'db_rollback','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_rollback","indexMigration":null,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.info('migration batch result: '+result)
     ```
@@ -244,17 +247,26 @@
 
     #### Undo migration index: 
     ```javascript
-    const params = {'command':'db_rollback','indexMigration':15,'nameFileMigration':null }
+    const params = {"command":'db_rollback','indexMigration':15,'nameFileMigration':null }
     const result = await db_query.start(params)
     console.info('migration batch result: '+result)
     ```
     <img width="877" height="426" alt="db_rollback_index" src="https://github.com/user-attachments/assets/8d3d25ca-cb79-4beb-8692-edf85cec516c" />
 
+- **db_rollback_all**
+    #### Undo all migrations: 
+    ```javascript
+    const params = {"command":"db_rollback_all","indexMigration":null,"nameFileMigration":null }
+    const result = await db_query.start(params)
+    console.info('migration batch result: '+result)
+    ```
+    <img width="879" height="430" alt="db_rollback_all" src="https://github.com/user-attachments/assets/89616b79-0db2-4497-ada5-cfb7e91246e4" />
+
 - **db_status**
     #### Check migrations integrity, check indexes of pending and executed migrations:
     - The `index` field shown here is 0-based and matches exactly the `indexMigration` argument used by `db_migrate` and `db_rollback` (no offset is applied).
     ```javascript
-    const params = {'command':'db_status','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_status","indexMigration":null,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.log('migration batch result : '+result)
     ```
@@ -263,7 +275,7 @@
 - **db_refresh**
     #### Undo and redo all migrations (CAUTION: DATA LOSS, not recommended): 
     ```javascript
-    const params = {'command':'db_refresh','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_refresh","indexMigration":null,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.log('migration batch result: '+result)
     ```
@@ -277,7 +289,7 @@
   
     ### Example type up:
     ```javascript
-    const params = {'command':'db_migrate','indexMigration':null,'nameFileMigration':'1791951137887_example_migration_file.js' }
+    const params = {"command":"db_migrate","indexMigration":null,"nameFileMigration":"direct_create_users_table.js"}
     const result = await db_query.start(params)
     console.log('migration batch result: '+result)
     ```
@@ -285,7 +297,7 @@
 
     ### Example type down:
     ```javascript    
-    const params = {'command':'db_rollback','indexMigration':null,'nameFileMigration':'1791951137887_example_migration_file.js' }
+    const params = {"command":"db_rollback","indexMigration":null,"nameFileMigration":"direct_create_users_table.js" }
     const result = await db_query.start(params)
     console.log('migration batch result: '+result)
     ```

@@ -76,10 +76,10 @@
     const params1 = {"command":"db_migrate_all","indexMigration":null,"nameFileMigration":null }
     await db_query.start(params1).then((result)=>{
         // hacer algo con el resultado
-        //return res.status(200).json(result)
+        return res.status(200).json(result)
     }).catch((e)=>{ 
         // hacer algo con el error
-        //res.status(500).json({"message":"Error al ejecutar una migración con mysql2-migrations"})
+        res.status(500).json({"message":"Error al ejecutar una migración con mysql2-migrations"})
     })
     const params2 = {"command":"db_migrate","indexMigration":null,"nameFileMigration":"example_migration_file.js"}
     const result2 = await db_query.start(params2)
@@ -123,14 +123,10 @@
     ```javascript
     npm run db_create create_users_table
     ```
-    ```javascript
-    npm run db_create alter_sales_table
-    ```
     <img width="1184" height="209" alt="db_create" src="https://github.com/user-attachments/assets/aa860ee4-f0e3-40ac-8a93-685256baed81" />
 
     ### Edita el archivo de migración con la sentencia para el evento "up" y "down" según sea necesario
     <img width="614" height="398" alt="edit migration" src="https://github.com/user-attachments/assets/89561c02-5e1f-4846-9b03-734b191f7ae5" />
-
     
 - **db_migrate**
     #### Migrar el último archivo pendiente: 
@@ -167,6 +163,13 @@
     npm run db_rollback <index>
     ```
     <img width="937" height="209" alt="db_rollback_index" src="https://github.com/user-attachments/assets/ca92bf1f-49f1-4307-a8a4-9b3f3ebbe179" />
+
+- **db_rollback_all**
+    #### Revertir todas las migraciones: 
+    ```javascript
+    npm run db_rollback_all
+    ```
+    <img width="798" height="199" alt="db_rollback_all" src="https://github.com/user-attachments/assets/ab2ec33a-02b9-463f-8852-f269c17949e6" />
 
 - **db_status**
     #### Verifica la integridad de las migraciones, verifica los indices de las migraciones ejecutadas y pendientes:
@@ -206,7 +209,7 @@
 - **db_migrate**  
     #### Migrar el último archivo pendiente: 
     ```javascript
-    const params = {'command':'db_migrate','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_migrate","indexMigration":null,"nameFileMigration":null }
     const result= await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -214,7 +217,7 @@
 
     #### Migrar un archivo por indice: 
     ```javascript
-    const params = {'command':'db_migrate','indexMigration': 15,'nameFileMigration':null }
+    const params = {"command":"db_migrate","indexMigration": 15,"nameFileMigration":null }
     const result= await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -223,7 +226,7 @@
 - **db_migrate_all**  
     #### Migrar todos los archivos pendientes:
     ```javascript
-    const params = {'command':'db_migrate_all','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_migrate_all","indexMigration":null,"nameFileMigration":null }
     const result= await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -232,7 +235,7 @@
 - **db_rollback**
     #### Revertir la última migración:
     ```javascript
-    const params = {'command':'db_rollback','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_rollback","indexMigration":null,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -240,17 +243,26 @@
 
     #### Revertir la última migración por indice:
     ```javascript
-    const params = {'command':'db_rollback','indexMigration':15,'nameFileMigration':null }
+    const params = {"command":"db_rollback","indexMigration":15,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
     <img width="877" height="426" alt="db_rollback_index" src="https://github.com/user-attachments/assets/8d3d25ca-cb79-4beb-8692-edf85cec516c" />
 
+- **db_rollback_all**
+    #### Revertir todas las migraciones:
+    ```javascript
+    const params = {"command":"db_rollback_all","indexMigration":null,"nameFileMigration":null }
+    const result = await db_query.start(params)
+    console.log('resultado de migración por lote:'+result)
+    ```
+    <img width="879" height="430" alt="db_rollback_all" src="https://github.com/user-attachments/assets/89616b79-0db2-4497-ada5-cfb7e91246e4" />
+
 - **db_status**
     #### Verifica la integridad de las migraciones, verifica los indices de las migraciones ejecutadas y pendientes:
     - El `index` mostrado aquí es exactamente el argumento `<index>` usado por `db_migrate <index>` y `db_rollback <index>` (no se aplica compensación)
     ```javascript
-    const params = {'command':'db_status','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_status","indexMigration":null,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -259,7 +271,7 @@
 - **db_refresh**
     #### Revertir y rehacer todas las migraciones (PRECAUCIÓN: PERDIDA DE DATOS, No es recomendable):
     ```javascript
-    const params = {'command':'db_refresh','indexMigration':null,'nameFileMigration':null }
+    const params = {"command":"db_refresh","indexMigration":null,"nameFileMigration":null }
     const result = await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -269,11 +281,11 @@
     ### LAS MIGRACIONES DIRECTAS NO SE GUARDARÁN EN LA TABLA DE REGISTRO "table_migrations_app"
     ### No mezcle migraciones directas con migraciones registradas en la base de datos
     ### Use esta función solamente para ejecutar consultas(migraciones) que no serán registradas en la base de datos y que esta seguro no causarán problemas en el futuro.
-    ### Este nombre de archivo es solo un ejemplo(ver imagen); No use marcas de tiempo, puede usar nombres sin formato, ejemplo: "direct_create_users_table.js"
+    ### Este nombre de archivo es solo un ejemplo(ver imagen); No use marcas de tiempo, puede usar nombres sin formato, ejemplo: "directo_crear_tabla_usuarios.js"
     
     ### Ejemplo tipo "up":
     ```javascript
-    const params = {'command':'db_migrate','indexMigration':null,'nameFileMigration':'1791951137887_example_migration_file.js' }
+    const params = {"command":"db_migrate","indexMigration":null,"nameFileMigration":"directo_crear_tabla_usuarios.js"}
     const result = await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
@@ -281,7 +293,7 @@
 
     ### Ejemplo tipo "down":
     ```javascript    
-    const params = {'command':'db_rollback','indexMigration':null,'nameFileMigration':'1791951137887_example_migration_file.js' }
+    const params = {"command":"db_rollback","indexMigration":null,"nameFileMigration":"directo_crear_tabla_usuarios.js"}
     const result = await db_query.start(params)
     console.log('resultado de migración por lote:'+result)
     ```
