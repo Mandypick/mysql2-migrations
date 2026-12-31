@@ -244,7 +244,6 @@ export class UtilitaryMigrationBatch {
         let timestamps_db = map_timestamps_to_number_sort_des(results).slice(0,this.max_count)
         if(timestamps_db.length == 0) return {"status":false,"type":enumTransactionType.down,"message":"No migrations registered!"}
         const { files, timestamps } = await readFolder(this.relative_path_batch())
-        
         for (let index = 0; index < timestamps_db.length; index++) {
             const timestamp_db = timestamps_db[index]
             const indexTimestamp_exist = timestamps.includes(timestamp_db)
@@ -716,19 +715,18 @@ export class UtilitaryMigrationCLI {
             }
             console.log("\n")
         }
-        console.log(colors.green("👍 End - Read Status Files"))
+        console.log(colors.green("👍 End - Read Status Files \n"))
         console.log(colors.blue("⚡️ Start - Read Warnings Registered" ))
         for (let index = 0; index < timestamps_db.length; index++) {
             const timestamp_db = timestamps_db[index]
             if(!timestamps.includes(timestamp_db)){
-                console.log(colors.blue("Migration"))
                 console.log(colors.cyan("Status: ") + colors.red(_status_events.und.toUpperCase())+colors.yellow(" Warning: "+colors.red(" Migration file "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table or recover the file in the migrations folder!")))
                 console.log({"register":timestamp_db,"status":_status_events.und,"warning":_status_events.fnf})
                 console.log("\n")
             }
         }
 
-        console.log(colors.blue("👍 End - Read Warnings Registered" ))
+        console.log(colors.blue("👍 End - Read Warnings Registered \n" ))
         console.log(colors.yellow ("⚡️ Start - Read Warnings Repeated" ))
         let frecuency = {}
         files.forEach(item => {
@@ -739,7 +737,7 @@ export class UtilitaryMigrationCLI {
             const element = repeated[index]
             console.log( colors.cyan('File repeated: ')+colors.red(element)+colors.yellow(" Warning: "+colors.red(" Migration file "+element+" is repeated!, you should remove the most recent file and redo(npm run db_create name_file_example) the migration file to prevent unexpected errors!")))
         }
-        console.log(colors.yellow ("👍 End - Read Warnings Repeated" ))
+        console.log(colors.yellow ("👍 End - Read Warnings Repeated \n" ))
         return {"status":true,"migrated":timestamps_db.length,"files":files.length,"repeated":repeated.length}
     }
 
