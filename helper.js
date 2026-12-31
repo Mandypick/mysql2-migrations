@@ -5,15 +5,16 @@ import { pathToFileURL } from "node:url"
 
 export const enumCoommands = {
     "db_refresh": "refresh",
-    "db_migrate_all": "migrate",
     "db_migrate": "up",
+    "db_migrate_all": "migrate",
     "db_rollback": "down",
+    "db_rollback_all": "rollback",
     "db_status": "status",
     "db_create": "create"
 }
 
 export const enumTransactionType = {"up":"up","down":"down"}
-const _status_events = {"mig":"MIGRATED","pen":"PENDING","nff":"FILE-NO-FOUND","eue":"EVENT-UP-EMPTY","ede":"EVENT-DOWN-EMPTY","und":"UNDEFINED"}
+const _status_events = {"mig":"MIGRATED","pen":"PENDING","fnf":"FILE-NO-FOUND","eue":"EVENT-UP-EMPTY","ede":"EVENT-DOWN-EMPTY","und":"UNDEFINED"}
 const migrations_relative_path = "mysql2-migrations/migrations";
 
 function validate_file_name(file_name){
@@ -60,7 +61,7 @@ function get_warnings_registered(timestamps,timestamps_db){
     for (let index = 0; index < timestamps_db.length; index++) {
         const timestamp_db = timestamps_db[index]
         if(!timestamps.includes(timestamp_db)){
-            _warnings_registered.push({"register":timestamp_db,"status":_status_events.und,"warning":_status_events.nff})
+            _warnings_registered.push({"register":timestamp_db,"status":_status_events.und,"warning":_status_events.fnf})
         }
     }
     return _warnings_registered
@@ -102,9 +103,10 @@ export class UtilitaryMigrationBatch {
     skip_migration_error = null;
     show_depuration = null;
     show_query = null;
-    alias_username = null
-    general_warnings_batch = []
-    migrations_types = []
+    alias_username = null;
+    general_warnings_batch = [];
+    migrations_types = [];
+    max_count = 9999;
 
     constructor(InstanceParams,MigrationParams){
         const { pool,alias_username, table_migrations_name, skip_migration_error, show_depuration, show_query, migrations_types} = InstanceParams
@@ -249,7 +251,7 @@ export class UtilitaryMigrationBatch {
             if(indexTimestamp_exist){
                 files_names.push(files[timestamps.indexOf(timestamp_db)])
             }else{
-                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event type in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
             }
         }
         return await this.execute_query_batch(files_names,enumTransactionType.down)
@@ -270,7 +272,7 @@ export class UtilitaryMigrationBatch {
         if(file){
             return await this.execute_query_batch([file],enumTransactionType.down)
         }
-        return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event on index "+index+" no found, verify the property down in the migration file!"}
+        return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event type on index "+index+" no found, verify the property down in the migration file!"}
     }
 
     run_migration_directly_batch = async()=>{
@@ -317,7 +319,7 @@ export class UtilitaryMigrationBatch {
         const timestamps_db =  map_timestamps_to_number_sort_asc(results)
         const { files, timestamps } = await readFolder(this.relative_path_batch())
 
-        //⚡️ Start - Read Warnings Files
+        //⚡️ Start - Read Status Files - Muestra el estado de los archivos de migraciones que existen en la carpeta de migraciones y si ya fueron ejecutados o no en la base de datos incluye el index de cada archivo de migración
         const _warnings_events = []
         for (let index = 0; index < files.length; index++) {
             const file = files[index]
@@ -327,22 +329,22 @@ export class UtilitaryMigrationBatch {
                 const _warnings = []
                 let migrated = timestamps_db.includes(file.timestamp) ? _status_events.mig : _status_events.pen
                 let filename = file.file_name
-                if(!up || !up.length){ _warnings.push(_status_events.eue)}
+                if(!up || !up.length){_warnings.push(_status_events.eue)}
                 if(!down || !down.length){_warnings.push(_status_events.ede)}
                 _warnings_events.push({"index":index,"file":filename,"status": migrated,"warnings":_warnings,"description":description ? description : ".."})
             } catch (error) {
                 _warnings_events.push({"index":index,"status": _status_events.und,"warning":"Fail to get file!"})
             }
         }
-        //👍 End - Read Warnings Files"
+        //👍 End - Read Status Files"
 
-        //⚡️ Start - Read Warnings Registered"
+        //⚡️ Start - Read Warnings Registered - Muestra los registros de migraciones que existen en la base de datos pero no tienen un archivo correspondiente en la carpeta de migraciones
         const _warnings_registered = get_warnings_registered(timestamps,timestamps_db)
         // 👍 End - Read Warnings Registered"
 
-        //⚡️ Start - Read Warnings Repeated"
+        //⚡️ Start - Read Warnings Repeated - Muestra los archivos de migraciones que tienen el mismo timestamp - No implica si la query es correcta/diferente o no, solo que hay un archivo repetido con el mismo timestamp
         const {_warnings_repeated, repeated} = get_warnings_repeat_files(files)
-        //👍 End - Read Warnings Repeated"
+        //👍 End - Read Warnings Repeated
 
         return {"status":true,"migrated":timestamps_db.length,"files":files.length,"repeated":repeated.length, "events": {"warnings_events":_warnings_events,"warnings_registered":_warnings_registered,"warnings_repeated":_warnings_repeated}}
     }
@@ -358,17 +360,21 @@ export class UtilitaryMigrationBatch {
                 result.command = ">> MIGRATE - BATCH <<"
                 return result
             }
-            if(enumCoommands[this.command] == enumCoommands.db_rollback){
-                this.max_count = 1
-                const result = await this.down_migrations_batch()
-                
-                result.command = ">> ROLLBACK - BATCH <<"
-                return result
-            }
             if(enumCoommands[this.command] == enumCoommands.db_migrate_all){
                 const result = await this.up_migrations_first_time_batch()
                 result.warnings_events = this.general_warnings_batch
                 result.command = ">> MIGRATE ALL - BATCH <<"
+                return result
+            }
+            if(enumCoommands[this.command] == enumCoommands.db_rollback){
+                this.max_count = 1
+                const result = await this.down_migrations_batch()
+                result.command = ">> ROLLBACK - BATCH <<"
+                return result
+            }
+            if(enumCoommands[this.command] == enumCoommands.db_rollback_all){
+                const result = await this.down_migrations_batch()
+                result.command = ">> ROLLBACK ALL - BATCH <<"
                 return result
             }
             if(enumCoommands[this.command] == enumCoommands.db_refresh){
@@ -425,10 +431,11 @@ export class UtilitaryMigrationCLI {
     skip_migration_error = null;
     show_depuration = null;
     show_query = null;
-    alias_username = null
-    migrations_types = []
-    cb = ()=>{}
-    argv = []
+    alias_username = null;
+    migrations_types = [];
+    cb = ()=>{};
+    argv = [];
+    max_count = 9999;
 
     constructor(InstanceParams){
         const { pool,alias_username, table_migrations_name, skip_migration_error, show_depuration, show_query, cb, migrations_types, argv } = InstanceParams
@@ -444,7 +451,6 @@ export class UtilitaryMigrationCLI {
     }
 
     relative_path = ()=>path.join(process.cwd(),migrations_relative_path)
-    max_count = 9999
 
     __main = async()=>{
         if(!validate_table_name(this.table_migrations_name)){ return {"status":false,"error":"Invalid migrations table name!"}}
@@ -594,10 +600,10 @@ export class UtilitaryMigrationCLI {
             if(indexTimestamp_exist){
                 files_names.push(files[timestamps.indexOf(timestamp_db)])
             }else{
-                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event type in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table or recover the file in the migrations folder or verify the property down in the migration file!"}
             }
         }
-        return await this.execute_query(files_names, enumTransactionType.down)
+        return await this.execute_query(files_names,enumTransactionType.down)
     }
 
     up_migration_to_index = async(index)=>{
@@ -674,7 +680,7 @@ export class UtilitaryMigrationCLI {
         const results = await this.get_timestamps_db()
         const timestamps_db = map_timestamps_to_number_sort_asc(results)
         const { files, timestamps } = await readFolder(this.relative_path())
-        console.log(colors.green("⚡️ Start - Read Warnings Files"))
+        console.log(colors.green("⚡️ Start - Read Status Files"))
         for (let index = 0; index < files.length; index++) {
             const file = files[index]
             try {
@@ -697,14 +703,14 @@ export class UtilitaryMigrationCLI {
             }
             console.log("\n")
         }
-        console.log(colors.green("👍 End - Read Warnings Files"))
+        console.log(colors.green("👍 End - Read Status Files"))
         console.log(colors.blue("⚡️ Start - Read Warnings Registered" ))
         for (let index = 0; index < timestamps_db.length; index++) {
             const timestamp_db = timestamps_db[index]
             if(!timestamps.includes(timestamp_db)){
                 console.log(colors.blue("Migration"))
                 console.log(colors.cyan("Status: ") + colors.red(_status_events.und.toUpperCase())+colors.yellow(" Warning: "+colors.red(" Migration file "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name +" table or recover the file in the migrations folder!")))
-                console.log({"register":timestamp_db,"status":_status_events.und,"warning":_status_events.nff})
+                console.log({"register":timestamp_db,"status":_status_events.und,"warning":_status_events.fnf})
                 console.log("\n")
             }
         }
@@ -750,15 +756,20 @@ export class UtilitaryMigrationCLI {
                 this.cb(" >> MIGRATE << ")
                 return result
             }
+            if(this.argv[2] == enumCoommands.db_migrate_all){
+                const result = await this.up_migrations_first_time()
+                this.cb(" >> MIGRATE ALL << ")
+                return result
+            }
             if(this.argv[2] == enumCoommands.db_rollback){
                 this.max_count = 1
                 const result = await this.down_migrations()
                 this.cb(" >> ROLLBACK << ")
                 return result
             }
-            if(this.argv[2] == enumCoommands.db_migrate_all){
-                const result = await this.up_migrations_first_time()
-                this.cb(" >> MIGRATE ALL << ")
+            if(this.argv[2] == enumCoommands.db_rollback_all){
+                const result = await this.down_migrations()
+                this.cb(" >> ROLLBACK ALL << ")
                 return result
             }
             if(this.argv[2] == enumCoommands.db_refresh){

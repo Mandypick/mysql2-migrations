@@ -1,6 +1,6 @@
 {
   "name": "mysql2-migrations",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "Create and manage cli and batch migrations with mysql2 in module type apps, Crar y administrar migraciones mediante CLI y por lotes con mysql2 en repositorios tipo modulo",
   "main": "index.js",
   "type": "module",

@@ -85,10 +85,11 @@ const addScripstToConfiguration = async()=>{
     let scripts = {}
     const new_scripts = {
         "db_create": "node mysql2-migrations/migrations_config.js create",
-        "db_refresh": "node mysql2-migrations/migrations_config.js refresh",
-        "db_migrate_all": "node mysql2-migrations/migrations_config.js migrate",
         "db_migrate": "node mysql2-migrations/migrations_config.js up",
+        "db_migrate_all": "node mysql2-migrations/migrations_config.js migrate",
         "db_rollback": "node mysql2-migrations/migrations_config.js down",
+        "db_rollback_all": "node mysql2-migrations/migrations_config.js rollback",
+        "db_refresh": "node mysql2-migrations/migrations_config.js refresh",
         "db_status": "node mysql2-migrations/migrations_config.js status"
     }
     if(data.scripts){
@@ -181,19 +182,21 @@ const help = async()=>{
         "npx mysql2-migrations help":"Show descriptions commands - help",
         "npm run db_create <name>": "Create file to migrate, use: npm run db_create create_example_table",  
         "npm run db_refresh": "Undo and redo all migrations (CAUTION DATA LOSS)",
-        "npm run db_migrate_all": "Migrate all files pending",
         "npm run db_migrate": "Migrate last files pending",
         "npm run db_migrate <index>": "Migrate file with index, use: npm run db_migrate 0 (index starts from 0)",
+        "npm run db_migrate_all": "Migrate all files pending",
         "npm run db_rollback": "Undo latest migration",
         "npm run db_rollback <index>": "Undo migration with index, use: npm run db_rollback 0 (index starts from 0)",
+        "npm run db_rollback_all": "Undo all migrations",
         "npm run db_status": "Check migrations integrity, check indexes of pending and executed migrations"
     }
     const _help_batch={
-        "db_refresh": "refresh all migrations (CAUTION DATA LOSS)",
-        "db_migrate_all": "migrate all migrations pending",
-        "db_migrate": "execute last migration pending, up migration with index or direct migration file",
-        "db_rollback": "undo latest migration, down migration with index or direct migration file",
-        "db_status": "status of migrations integrity, check indexes of pending and executed migrations",
+        "db_refresh": "Refresh all migrations (CAUTION DATA LOSS)",
+        "db_migrate_all": "Migrate all migrations pending",
+        "db_migrate": "Execute last migration pending, up migration with index or direct migration file",
+        "db_rollback": "Undo latest migration, down migration with index or direct migration file",
+        "db_rollback_all": "Undo all migrations",
+        "db_status": "Status of migrations integrity, check indexes of pending and executed migrations",
    }
 
     console.log(colors.cyan("mysql2-migrations v"+data.version))
@@ -202,7 +205,7 @@ const help = async()=>{
     console.log(colors.cyan("batch commands (only for MigrationBatch instance), please see documentation for usage"))
     console.table(_help_batch)
     console.log(colors.yellow("Commands don't works!, reminder attach commands npm(only) in scripts property package.json file (run 'npx mysql2-migrations init')"))
-    console.log(colors.yellow("DB Credentilas must be set in new MigrationCLI() and MigrationBatch() instances (see migrations_config.js and migrations_config_batch.js)"))
+    console.log(colors.yellow("DB Credentials must be set in MigrationCLI() and MigrationBatch() instances (see migrations_config.js and migrations_config_batch.js)"))
     console.log(colors.green("visit: ")+colors.blue("https://www.npmjs.com/package/mysql2-migrations"))
     process.exit(0)
 }

@@ -73,21 +73,21 @@
     export default db_query
 
     // Ejemplo de uso en otra función:
-    const params1 = {'command':'db_migrate_all','indexMigration':null,'nameFileMigration':null }
-    const result1 = await db_query.start(params1).then((result)=>{
+    const params1 = {"command":"db_migrate_all","indexMigration":null,"nameFileMigration":null }
+    await db_query.start(params1).then((result)=>{
         // hacer algo con el resultado
-        // return res.status(200).json({ status: true, message: 'mysql2-migrations migration report', result });
+        //return res.status(200).json(result)
     }).catch((e)=>{ 
         // hacer algo con el error
-        // res.status(500).json({message: 'Error al ejecutar una migración con mysql2-migrations' });
+        //res.status(500).json({"message":"Error al ejecutar una migración con mysql2-migrations"})
     })
-    const params2 = {'command':'db_migrate','indexMigration':null,'nameFileMigration':'example_migration_file.js' }
+    const params2 = {"command":"db_migrate","indexMigration":null,"nameFileMigration":"example_migration_file.js"}
     const result2 = await db_query.start(params2)
     
-    const params3 = {'command':'db_rollback','indexMigration':2,'nameFileMigration':null }
+    const params3 = {"command":"db_rollback","indexMigration":2,"nameFileMigration":null }
     const result3 = await db_query.start(params3)
-    console.log('resultado 2 de migración por lote:'+result2)
-    console.log('resultado 3 de migración por lote:'+result3)
+    console.log("resultado 2 de migración por lote:"+result2)
+    console.log("resultado 3 de migración por lote:"+result3)
     
     // No cierre la piscina de conexiones si necesita reusarla continuamente; para reabrirla necesita otra instancia o reiniciar el ambiente.
     db_query.closePool(); // Cierre la piscina de conexiones de mysql2 despues de ejecutar las migraciones secuencialmente.
@@ -106,12 +106,13 @@
 
     ```javascript
     "scripts": {
-        "db_create": "node mysql2-migrations/migrations_config.js create",           
-        "db_refresh": "node mysql2-migrations/migrations_config.js refresh",                
-        "db_migrate_all": "node mysql2-migrations/migrations_config.js migrate",   
-        "db_migrate": "node mysql2-migrations/migrations_config.js up",                   
+        "db_create": "node mysql2-migrations/migrations_config.js create",
+        "db_refresh": "node mysql2-migrations/migrations_config.js refresh",
+        "db_migrate": "node mysql2-migrations/migrations_config.js up",          
+        "db_migrate_all": "node mysql2-migrations/migrations_config.js migrate",
         "db_rollback": "node mysql2-migrations/migrations_config.js down",
-        "db_status": "node mysql2-migrations/migrations_config.js status"              
+        "db_rollback_all": "node mysql2-migrations/migrations_config.js rollback",
+        "db_status": "node mysql2-migrations/migrations_config.js status"
     }
     ```
 
