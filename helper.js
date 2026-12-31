@@ -145,7 +145,7 @@ export class UtilitaryMigrationBatch {
 
     execute_query_batch = async (files_names,type)=>{
         const sort_files_names = [...files_names]
-        const warnings_events = []
+        const _events = []
         while (sort_files_names.length){
             const _file = sort_files_names[0]
             const file_name = sort_files_names.shift()["file_name"]
@@ -155,31 +155,31 @@ export class UtilitaryMigrationBatch {
             const timestamp = file_name.split("_",1)[0]
             if(typeof (queries[type]) === "string"){
                 if(!queries[type].length){
-                    warnings_events.push({"file":file_name, "status":true, "warning":"Query type "+type.toUpperCase()+" is empty!","migration":description_migration})
+                    _events.push({"file":file_name, "status":true, "warning":"Query type "+type.toUpperCase()+" is empty!","migration":description_migration})
                     await this.updateRecords(type,timestamp)
                     continue
                 }else{
                     const result = await this.run_query(queries[type])
                     if(result.status){
                         await this.updateRecords(type,timestamp)
-                        warnings_events.push({"file":file_name,"status":true,"message":"Query type "+type.toUpperCase()+" executed successfully!","migration":description_migration})
+                        _events.push({"file":file_name,"status":true,"message":"Query type "+type.toUpperCase()+" executed successfully!","migration":description_migration})
                         continue
                     }else{
-                        warnings_events.push({"file":file_name,"status":false,"warning":"Failed Query! "+type.toUpperCase()+", message: "+result.error.sqlMessage,"migration":description_migration})
+                        this.general_warnings_batch.push({"file":file_name,"status":false,"warning":"Failed Query! "+type.toUpperCase()+", message: "+result.error.sqlMessage,"migration":description_migration})
                         //  boolean to skip query if error and continue with next migration file, this is for avoid problems with some migration file and continue with the rest of migration files, this function can be used for skip some migration file with some error and continue with the rest of migration files, but this can cause problems if the error is in the query and not in the migration file.
                         if(this.skip_migration_error){
                             await this.updateRecords(type,timestamp)
                             continue
                         }else{
-                            return {"status":false, "events": warnings_events, "error":result.error.sqlMessage}
+                            return {"status":false,"events":_events}
                         }
                     }
                 }
             }else{
-                return {"status":false,"error":"Failed Query: "+type.toUpperCase()+", Query type not supported!", events: warnings_events}
+                this.general_warnings_batch.push({"status":false,"file_name":file_name,"description":description_migration ? description_migration : null,"error":"Failed Query: "+type.toUpperCase()+", Query type not supported!"})
             }
         }
-        return {"status":true, "message":"No more querys "+type.toUpperCase()+" to running!", "events":warnings_events }
+        return {"status":true, "message":"No more querys "+type.toUpperCase()+" to running!", "events":_events}
     }
 
     updateRecords = async(type,timestamp)=>{
@@ -251,7 +251,7 @@ export class UtilitaryMigrationBatch {
             if(indexTimestamp_exist){
                 files_names.push(files[timestamps.indexOf(timestamp_db)])
             }else{
-                return {"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event type in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"}
+                this.general_warnings_batch.push({"status":false,"type":enumTransactionType.down,"warning":"Event type down is empty?","error":"Migration file or event type in "+timestamp_db+" no found!, remove the timestamp from the "+this.table_migrations_name+" table, recover the file in the migrations folder, verify the property down in the migration file!"})
             }
         }
         return await this.execute_query_batch(files_names,enumTransactionType.down)
@@ -356,7 +356,9 @@ export class UtilitaryMigrationBatch {
             if(enumCoommands[this.command] == enumCoommands.db_migrate){
                 this.max_count = 1
                 const result = await this.up_migration_batch()
-                result.warnings_events = this.general_warnings_batch
+                if(result.status){
+                    result.warnings_events = this.general_warnings_batch
+                }
                 result.command = ">> MIGRATE - BATCH <<"
                 return result
             }
@@ -369,24 +371,33 @@ export class UtilitaryMigrationBatch {
             if(enumCoommands[this.command] == enumCoommands.db_rollback){
                 this.max_count = 1
                 const result = await this.down_migrations_batch()
+                if(result.status){
+                    result.warnings_events = this.general_warnings_batch
+                }
                 result.command = ">> ROLLBACK - BATCH <<"
                 return result
             }
             if(enumCoommands[this.command] == enumCoommands.db_rollback_all){
                 const result = await this.down_migrations_batch()
+                if(result.status){
+                    result.warnings_events = this.general_warnings_batch
+                }
                 result.command = ">> ROLLBACK ALL - BATCH <<"
                 return result
             }
             if(enumCoommands[this.command] == enumCoommands.db_refresh){
                 const resultdown = await this.down_migrations_batch()
+                resultdown.warnings_events = [...this.general_warnings_batch] // extraemos los warnings de la ejecución del down_migrations_batch
                 if(!resultdown.status){
                     return resultdown
                 }
+                this.general_warnings_batch = [] // limpiamos el array de warnings para la siguiente ejecución
                 const resultup = await this.up_migrations_first_time_batch()
+                resultup.warnings_events = [...this.general_warnings_batch] // extraemos los warnings de la ejecución del up_migrations_first_time_batch
                 if(!resultup.status){
                     return resultup
                 }
-                return {"down":resultdown,"up":resultup, command:">> REFRESH - BATCH <<"}
+                return {"status":true,"down":resultdown,"up":resultup,"command":">> REFRESH - BATCH <<"}
             }
             if(enumCoommands[this.command] == enumCoommands.db_status){
                 const result = await this.get_status_batch()
@@ -402,11 +413,13 @@ export class UtilitaryMigrationBatch {
         
             if(enumCoommands[this.command] == enumCoommands.db_migrate && !isNaN(this.indexMigration)){
                 const result = await this.up_migration_to_index_batch(Number(this.indexMigration))
+                result.warnings_events = this.general_warnings_batch
                 result.command = ">> MIGRATE TO INDEX - BATCH <<"
                 return result
             }
             if(enumCoommands[this.command] == enumCoommands.db_rollback && !isNaN(this.indexMigration)){
                 const result = await this.down_migration_to_index_batch(Number(this.indexMigration))
+                result.warnings_events = this.general_warnings_batch
                 result.command = ">> ROLLBACK TO INDEX - BATCH <<"
                 return result
             }
