@@ -18,7 +18,7 @@ const _status_events = {"mig":"MIGRATED","pen":"PENDING","fnf":"FILE-NO-FOUND","
 const migrations_relative_path = "mysql2-migrations/migrations";
 
 function validate_file_name(file_name){
-    const _error_message = "Migration file name can contain alphabets, numbers, hyphen or underscore and max 200 characters!"
+    const _error_message = " Migration file name can contain alphabets, numbers, hyphen or underscore and max 200 characters!"
     if(typeof file_name !== "string" || file_name.length === 0 || file_name.length > 200){
         return {"status":false,"error":_error_message}
     }

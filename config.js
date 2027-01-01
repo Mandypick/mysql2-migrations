@@ -196,7 +196,7 @@ const help = async()=>{
         "db_migrate": "Execute last migration pending, up migration with index or direct migration file",
         "db_rollback": "Undo latest migration, down migration with index or direct migration file",
         "db_rollback_all": "Undo all migrations",
-        "db_status": "Status of migrations integrity, check indexes of pending and executed migrations",
+        "db_status": "Check migrations integrity, check indexes of pending and executed migrations",
    }
 
     console.log(colors.cyan("mysql2-migrations v"+data.version))

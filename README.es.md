@@ -5,6 +5,12 @@
 - Este paquete se debe usar con la sintaxis ESM ("import"/"export"), no CommonJS ("require")
 - Cambia la configuración en package.json a "type":"module"
 
+# ✨ Funcionamiento básico
+- Con esta libreria usando comandos y parametros puedes ejecutar y crear archivos(.js) tipo modulo de migración que contienen propiedades "up", "down", y "description",
+estos archivos de migración contienen una marca de tiempo al inicio del nombre y se usa para registrarlas en la tabla destinada al control de las migraciones en la base de datos del proyecto,
+en caso de que el evento "up" o "down" esten vacios se registrará la marca de tiempo en la tabla y se mostrará en salida o respuesta como migración exitosa con advertencias,
+en caso de que la consulta falle por parte de mysql2 se retornara el mensaje de error.
+
 # ⚙️ Configuración
 
 #### 📌 Paso 1
@@ -18,7 +24,7 @@ npm i mysql2-migrations
 ```
 
 #### 📌 Paso 2
-    - Ejecuta el script para añadir los archivos de configuración en el ambiente (Recuerda: Añade las credenciales en la instancia de la clase migración al terminar)
+- Ejecuta el script para añadir los archivos de configuración en el ambiente (Recuerda: Añade las credenciales en la instancia de la clase migración al terminar)
     
 ```console
 npx mysql2-migrations init
@@ -47,7 +53,7 @@ npx mysql2-migrations init
     
 #### 1. Crea una carpeta en al raiz del ambiente con el nombre "mysql2-migrations"
 #### 2. Crea un archivo "migrations_config.js" en la carpeta "mysql2-migrations" con la siguiente configuración (añade tus credenciales aquí)
-#### Usa la clase "MigrationCLI" como única instancia para CLI (operación desde la consola)
+- Usa la clase "MigrationCLI" como única instancia para CLI (operación desde la consola)
     
 ```javascript
 import { MigrationCLI } from 'mysql2-migrations'
@@ -99,8 +105,20 @@ export default db_query
         - migrations_config_batch.js
         - migrations/
 
-#### 5. Añade los comandos en la propiedad "scripts" del package.json:
-##### Los comandos solamente son atajos de teclado pero puedes simplemente ingresar la instrucción completa en la consola!
+#### 5. Añade los comandos en la propiedad "scripts" del package.json (Opcional):
+- Los comandos(scripts en package.json) solamente son atajos de teclado pero si quiere priorizar la seguridad de la aplicación puede simplemente ingresar la instrucción completa en la consola.
+```console
+node mysql2-migrations/migrations_config.js create <name>
+node mysql2-migrations/migrations_config.js refresh
+node mysql2-migrations/migrations_config.js up 
+node mysql2-migrations/migrations_config.js up <index>
+node mysql2-migrations/migrations_config.js migrate
+node mysql2-migrations/migrations_config.js down
+node mysql2-migrations/migrations_config.js down <index>
+node mysql2-migrations/migrations_config.js rollback
+node mysql2-migrations/migrations_config.js status
+```
+- Estos comandos se añaden automaticamente en el paso 2.
 ```javascript
 "scripts": {
     "db_create": "node mysql2-migrations/migrations_config.js create",
@@ -120,28 +138,36 @@ export default db_query
 ```console
 npm run db_create create_users_table
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
  >> File Migration: 1798739407667_create_users_table.js Path: C:\Users\user\source\repos\test\mysql2-migrations\migrations <<
 HOSTNAME Command  >> CREATE <<  Finished!
 mysql2-migrations log:  { status: true, file_name: '1798739407667_create_users_table.js' }
 ```
+- Salida con error escribiendo un nombre de archivo con un caracter no permitido
+```text
+HOSTNAME Migration file name can contain alphabets, numbers, hyphen or underscore and max 200 characters!
+HOSTNAME Command  >> CREATE <<  Finished!
+mysql2-migrations log:  {
+  status: false,
+  error: ' Migration file name can contain alphabets, numbers, hyphen or underscore and max 200 characters!'
+}
+```
 
-### Edite el archivo de migración generado con la sentencia para el evento "up" y "down" según sea necesario, también puede añadir una descripción
+### Edite el archivo de migración generado y añada la sentencia para el evento "up" y "down" según sea necesario, también puede añadir una descripción
 ```text
 export default {
     "description": "Description of migration: 1798739407667",
     "up":
     `
-	    CREATE TABLE users(
-	    user_id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-	    name VARCHAR(100) NOT NULL,
-	    surname VARCHAR(100) NOT NULL,
-	    created_at DATETIME(6) NOT NULL,
-	    updated_at DATETIME(6) NOT NULL,
-	    PRIMARY KEY (user_id),
-	    UNIQUE INDEX user_id_UNIQUE (user_id ASC) VISIBLE
-    )        
+	CREATE TABLE users (
+		user_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+		name VARCHAR(100) NOT NULL,
+		surname VARCHAR(100) NOT NULL,
+		created_at DATETIME(6) NOT NULL,
+		updated_at DATETIME(6) NOT NULL,
+		PRIMARY KEY (user_id)
+	)
     `,
     "down": "DROP TABLE USERS"
 }
@@ -152,7 +178,7 @@ export default {
 ```console
 npm run db_migrate
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 {
   status: true,
@@ -170,7 +196,7 @@ mysql2-migrations log:  { status: true, message: 'No more querys UP to running!'
 ```console
 npm run db_migrate <index>
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 HOSTNAME Dispatch:  Type: UP Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys UP to running!
@@ -183,15 +209,15 @@ mysql2-migrations log:  { status: true, message: 'No more querys UP to running!'
 ```console
 npm run db_migrate_all
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 HOSTNAME Dispatch:  Type: UP Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys UP to running!
 HOSTNAME Command  >> MIGRATE ALL <<  Finished!
 mysql2-migrations log:  { status: true, message: 'No more querys UP to running!' }
 ```
-### Si ya existe:
-- Salida de ejemplo en Windows
+#### Si ya existe:
+- Salida de ejemplo
 ```text
 Warning Already exist migration for index: 0 1798739407667_create_users_table.js
 HOSTNAME Info:  No more querys UP to running!
@@ -204,7 +230,7 @@ mysql2-migrations log:  { status: true, message: 'No more querys UP to running!'
 ```javascript
 npm run db_rollback
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys DOWN to running!
@@ -216,7 +242,7 @@ mysql2-migrations log:  { status: true, message: 'No more querys DOWN to running
 ```javascript
 npm run db_rollback <index>
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys DOWN to running!
@@ -229,7 +255,7 @@ mysql2-migrations log:  { status: true, message: 'No more querys DOWN to running
 ```javascript
 npm run db_rollback_all
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys DOWN to running!
@@ -240,10 +266,12 @@ mysql2-migrations log:  { status: true, message: 'No more querys DOWN to running
 ## 🛠️ **db_status**
 #### Verifica la integridad de las migraciones, verifica los indices de las migraciones ejecutadas y pendientes:
 - El `index` mostrado aquí es exactamente el argumento `<index>` usado por `db_migrate <index>` y `db_rollback <index>` (no se aplica compensación)
+- Los estados pueden ser: "MIGRATED", "PENDING", "UNDEFINED"
+- Las advertencias pueden ser: "FILE-NO-FOUND","EVENT-UP-EMPTY","EVENT-DOWN-EMPTY"
 ```javascript
 npm run db_status
 ```
-- Salida de ejemplo en Windows, en este ejemplo se muestra la salida con dos errorres provocados, un registro de migracion sin archivo y dos migraciones con igual marca de tiempo
+- Salida de ejemplo, en este caso se muestra la salida con dos errorres provocados, un registro de migracion sin archivo y dos migraciones con igual marca de tiempo
 ```text
 ⚡️ Start - Read Status Files
 Status: PENDING
@@ -292,14 +320,14 @@ mysql2-migrations log:  { status: true, migrated: 1, files: 2, repeated: 1 }
 ```javascript
 npm run db_refresh
 ```
-- Salida de ejemplo en Windows
+- Salida de ejemplo
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys DOWN to running!
 HOSTNAME Command  >> ROLLBACK ALL <<  Finished!
 mysql2-migrations log:  { status: true, message: 'No more querys DOWN to running!' }
 ```
-- Salida de ejemplo en Windows con error donde no existe el archivo de migración pero si el registro
+- Salida de ejemplo con error donde no existe el archivo de migración pero si el registro
 ```text
 mysql2-migrations log:  {
   status: false,
@@ -308,7 +336,7 @@ mysql2-migrations log:  {
   error: 'Migration file or event type in 1798739407668 no found!, remove the timestamp from the table_migrations_app table or recover the file in the migrations folder or verify the property down in the migration file!'
 }
 ```
-- Salida de ejemplo en Windows con error donde hay una consulta duplicada en dos archivos con igual marca de tiempo
+- Salida de ejemplo con error donde hay una consulta duplicada en dos archivos con igual marca de tiempo
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: 0 Description: Description of migration: 1798739407667
 HOSTNAME Info:  No more querys DOWN to running!
@@ -328,14 +356,14 @@ mysql2-migrations log:  { status: false, error: "Table 'users' already exists" }
 ```console
 node mysql2-migrations/migrations_config.js run direct_create_users_table.js up
 ```
-- Salida de ejemplo en Windows para una consulta directa "up" exitosa
+- Salida de ejemplo para una consulta directa "up" exitosa
 ```text
 HOSTNAME Dispatch:  Type: UP Query:  no show  Index: -1 Description: Description of migration: 1798739407888
 HOSTNAME Command  >> DIRECT STRING QUERY <<  Finished!
 mysql2-migrations log:  { status: true, message: 'Direct query executed successfully!' }
 ```
 
-- Salida de ejemplo en Windows para una consulta directa "up" no exitosa (este mensaje varia según el error)
+- Salida de ejemplo para una consulta directa "up" no exitosa (este mensaje varia según el error)
 ```text
 HOSTNAME Dispatch:  Type: UP Query:  no show  Index: -1 Description: Description of migration: 1798739407888
 HOSTNAME Failed Query! UP, message: Table 'users' already exists
@@ -347,13 +375,13 @@ mysql2-migrations log:  { status: false, error: "Table 'users' already exists" }
 ```javascript
 node mysql2-migrations/migrations_config.js run direct_create_users_table.js down
 ```
-- Salida de ejemplo en Windows para una consulta directa "down" exitosa
+- Salida de ejemplo para una consulta directa "down" exitosa
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: -1 Description: Description of migration: 1798739407888
 HOSTNAME Command  >> DIRECT STRING QUERY <<  Finished!
 mysql2-migrations log:  { status: true, message: 'Direct query executed successfully!' }
 ```
-- Salida de ejemplo en Windows para una consulta directa "down" no exitosa (este mensaje varia según el error)
+- Salida de ejemplo para una consulta directa "down" no exitosa (este mensaje varia según el error)
 ```text
 HOSTNAME Dispatch:  Type: DOWN Query:  no show  Index: -1 Description: Description of migration: 1798739407667
 HOSTNAME Failed Query! DOWN, message: Unknown table 'test_db.users'
@@ -376,6 +404,9 @@ await db_query.start(params1).then((result)=>{
     // hacer algo con el error
     res.status(500).json({"message":"Error al ejecutar una migración con mysql2-migrations"})
 })
+
+// No cierre la piscina de conexiones si necesita reusarla continuamente, para reabrirla necesita otra instancia o reiniciar el ambiente.
+db_query.closePool(); // Cierre la piscina de conexiones de mysql2 despues de ejecutar las migraciones secuencialmente.
 ```
 - En otras funciones
 ```javascript
@@ -384,13 +415,13 @@ const params1 = {"command":"db_migrate","nameFileMigration":"example_migration_f
 const result1 = await db_query.start(params1)
 console.log("resultado 1 de migración por lote:"+result1)
     
-// ejemplo de una reversión
+// ejemplo de una reversión por indice
 const params2 = {"command":"db_rollback","indexMigration":2}
 const result2 = await db_query.start(params2)
 console.log("resultado 2 de migración por lote:"+result2)
 
-// No cierre la piscina de conexiones si necesita reusarla continuamente; para reabrirla necesita otra instancia o reiniciar el ambiente.
-db_query.closePool(); // Cierre la piscina de conexiones de mysql2 despues de ejecutar las migraciones secuencialmente.
+// No cierre la piscina de conexiones si necesita reusarla continuamente, para reabrirla necesita otra instancia o reiniciar el ambiente.
+db_query.closePool(); // Cierre la piscina de conexiones de mysql2 despues de ejecutar las migraciones secuencialmente para liberar recursos.
 ```
 
 ## 🛠️ **db_migrate**  
@@ -400,7 +431,7 @@ const params = {"command":"db_migrate"}
 const result= await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-
+- Respuesta en una consulta existosa
 ```text
 {
     "status": true,
@@ -434,7 +465,7 @@ const params = {"command":"db_migrate","indexMigration":0}
 const result= await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa
+- Respuesta de una migración exitosa
 ```text
 {
     "status": true,
@@ -463,7 +494,7 @@ const params = {"command":"db_migrate_all"}
 const result= await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa
+- Respuesta de una migración exitosa
 ```text
 {
 	"status": true,
@@ -485,7 +516,7 @@ console.log('resultado de migración por lote:'+result)
 }
 ```
 
-- Salida de una migración no exitosa, en este caso ya realizada
+- Respuesta de una migración no exitosa, en este caso ya realizada
 ```text
 {
 	"status": true,
@@ -503,7 +534,7 @@ console.log('resultado de migración por lote:'+result)
 	"command": ">> MIGRATE ALL - BATCH <<"
 }
 ```
-- Salida de una migración exitosa con advertencias
+- Respuesta de una migración exitosa con advertencias
 ```text
 {
 	"status": true,
@@ -541,7 +572,7 @@ const params = {"command":"db_rollback"}
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa
+- Respuesta de una migración exitosa
 ```text
 {
 	"status": true,
@@ -562,7 +593,7 @@ console.log('resultado de migración por lote:'+result)
 	"command": ">> ROLLBACK - BATCH <<"
 }
 ```
-- Salida de una migración no exitosa, en este caso no hay migraciones registradas aún, la respuesta varia según el caso
+- Respuesta de una migración no exitosa, en este caso no hay migraciones registradas aún, la respuesta varia según el caso
 ```text
 {
 	"status": false,
@@ -578,7 +609,7 @@ const params = {"command":"db_rollback","indexMigration":0}
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa, la respuesta varia según el caso
+- Respuesta de una migración exitosa, la respuesta varia según el caso
 ```text
 {
 	"status": true,
@@ -599,7 +630,7 @@ console.log('resultado de migración por lote:'+result)
 	"command": ">> ROLLBACK TO INDEX - BATCH <<"
 }
 ```
-- Salida de una migración no exitosa, la respuesta varia según el caso
+- Respuesta de una migración no exitosa, la respuesta varia según el caso
 ```text
 {
 	"status": false,
@@ -627,7 +658,7 @@ const params = {"command":"db_rollback_all"}
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa
+- Respuesta de una migración exitosa
 ```text
 {
 	"status": true,
@@ -659,7 +690,7 @@ const params = {"command":"db_status"}
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una solicitud exitosa con archivos en conflicto, errores u observaciones
+- Respuesta de una solicitud exitosa con archivos en conflicto, errores u observaciones
 ```text
 {
 	"status": true,
@@ -711,7 +742,7 @@ const params = {"command":"db_refresh"}
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una solicitud exitosa con advertencias
+- Respuesta de una solicitud exitosa con advertencias
 ```text
 {
 	"status": true,
@@ -786,7 +817,7 @@ const params = {"command":"db_migrate","nameFileMigration":"directo_crear_tabla_
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa
+- Respuesta de una migración exitosa
 ```text
 {
 	"status": true,
@@ -800,7 +831,7 @@ console.log('resultado de migración por lote:'+result)
 }
 ```
 
-- Salida de una migración no exitosa, la respuesta varia según el caso
+- Respuesta de una migración no exitosa, la respuesta varia según el caso
 ```text
 {
 	"status": false,
@@ -815,7 +846,7 @@ const params = {"command":"db_rollback","nameFileMigration":"directo_crear_tabla
 const result = await db_query.start(params)
 console.log('resultado de migración por lote:'+result)
 ```
-- Salida de una migración exitosa
+- Respuesta de una migración exitosa
 ```text
 {
 	"status": true,
@@ -829,7 +860,7 @@ console.log('resultado de migración por lote:'+result)
 }
 ```
 
-- Salida de una migración no exitosa, la respuesta varia según el caso
+- Respuesta de una migración no exitosa, la respuesta varia según el caso
 ```text
 {
 	"status": false,
