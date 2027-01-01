@@ -1,0 +1,36 @@
+# mysql2-migrations
+
+> Node.js library (v4.1.0) to create and run MySQL migrations with mysql2, from the CLI (MigrationCLI) or from code in batch (MigrationBatch). ESM only.
+
+Key facts:
+
+- Install: `npm i mysql2` and `npm i mysql2-migrations`; `package.json` needs `"type": "module"`.
+- Setup: `npx mysql2-migrations init` creates `mysql2-migrations/` with `migrations_config.js`, `migrations_config_batch.js` and `migrations/`, and adds npm scripts. It overwrites the current configuration.
+- Options: `host`, `port`, `user`, `password`, `database`, `table_migrations_name`, `show_query`, `skip_migration_error`, `show_depuration`.
+- Migration file: `export default { description, up, down }`, named `<timestamp>_<name>.js`.
+- CLI: `npm run` + `db_create <name>`, `db_status`, `db_migrate [index]`, `db_migrate_all`, `db_rollback [index]`, `db_rollback_all`, `db_refresh`.
+- Batch: `await db_query.start({ command, indexMigration, nameFileMigration })`, then `db_query.closePool()` when no more migrations will run.
+- `db_create` is CLI only.
+- `db_refresh` and `db_rollback_all` can cause data loss.
+- `status: true` can still include warnings in `events` or `warnings_events`.
+- Direct queries (a file name passed to `run` or `nameFileMigration`) are not registered in the migrations table.
+
+Minimal example:
+
+```javascript
+import db_query from './mysql2-migrations/migrations_config_batch.js'
+
+const result = await db_query.start({ command: 'db_status' })
+console.log(result)
+db_query.closePool()
+```
+
+## Docs
+
+- [README (English)](README.en.md): setup, every CLI and batch command, sample outputs
+- [README (Español)](README.es.md): setup, every CLI and batch command, sample outputs, the same reference in Spanish
+- [AGENTS.md](AGENTS.md): safety rules, workflow and result handling for agents
+
+## Optional
+
+- [npm package](https://www.npmjs.com/package/mysql2-migrations): package page
