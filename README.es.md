@@ -6,7 +6,7 @@
 - Cambia la configuración en package.json a "type":"module"
 
 # ✨ Funcionamiento básico
-- Con esta libreria usando comandos y parametros puedes ejecutar y crear archivos(.js) tipo modulo de migración que contienen propiedades "up", "down", y "description",
+- Con esta libreria usando entradas(CLI) o parametros(functions) puedes crear y ejecutar archivos(.js) tipo modulo de migración que contienen propiedades "up", "down", y "description",
 estos archivos de migración contienen una marca de tiempo al inicio del nombre y se usa para registrarlas en la tabla destinada al control de las migraciones en la base de datos del proyecto,
 en caso de que el evento "up" o "down" esten vacios se registrará la marca de tiempo en la tabla y se mostrará en salida o respuesta como migración exitosa con advertencias,
 en caso de que la consulta falle por parte de mysql2 se retornara el mensaje de error.
