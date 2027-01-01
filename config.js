@@ -181,21 +181,21 @@ const help = async()=>{
         "npx mysql2-migrations init":"Create files and initialize configuration environment(overwrite current configuration)",
         "npx mysql2-migrations help":"Show descriptions commands - help",
         "npm run db_create <name>": "Create file to migrate, use: npm run db_create create_example_table",  
-        "npm run db_refresh": "Undo and redo all migrations (CAUTION DATA LOSS)",
         "npm run db_migrate": "Migrate last files pending",
         "npm run db_migrate <index>": "Migrate file with index, use: npm run db_migrate 0 (index starts from 0)",
         "npm run db_migrate_all": "Migrate all files pending",
         "npm run db_rollback": "Undo latest migration",
         "npm run db_rollback <index>": "Undo migration with index, use: npm run db_rollback 0 (index starts from 0)",
         "npm run db_rollback_all": "Undo all migrations",
+        "npm run db_refresh": "Undo and redo all migrations (CAUTION DATA LOSS)",
         "npm run db_status": "Check migrations integrity, check indexes of pending and executed migrations"
     }
     const _help_batch={
-        "db_refresh": "Refresh all migrations (CAUTION DATA LOSS)",
-        "db_migrate_all": "Migrate all migrations pending",
         "db_migrate": "Execute last migration pending, up migration with index or direct migration file",
+        "db_migrate_all": "Migrate all migrations pending",
         "db_rollback": "Undo latest migration, down migration with index or direct migration file",
         "db_rollback_all": "Undo all migrations",
+        "db_refresh": "Refresh all migrations (CAUTION DATA LOSS)",
         "db_status": "Check migrations integrity, check indexes of pending and executed migrations",
    }
 
